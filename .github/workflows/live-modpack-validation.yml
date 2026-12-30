@@ -1,0 +1,156 @@
+name: Live RimWorld candidate-pack validation
+
+on:
+  pull_request:
+    paths:
+      - "validation/**"
+      - "harness/**"
+      - "scripts/prepare_live_modpacks.py"
+      - "scripts/render_live_modpack_assertions.py"
+      - "scripts/write_live_provenance.py"
+      - "tests/test_live_modpacks.py"
+      - ".github/workflows/live-modpack-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  prepare:
+    name: Validate candidate manifest
+    runs-on: ubuntu-26.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate the seven-pack matrix
+        id: plan
+        run: |
+          python scripts/prepare_live_modpacks.py \
+            --manifest validation/rimworld-1.6-live-modpacks.json \
+            --github-output "$GITHUB_OUTPUT" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+  game-image:
+    name: Build or reuse the RimWorld 1.6 game image
+    needs: prepare
+    uses: RimWorks/mod-ci/.github/workflows/game-image.yml@v5
+    permissions:
+      contents: read
+      packages: write
+    with:
+      branches: "1.6=public"
+      image: ghcr.io/${{ github.repository_owner }}/rimworld-validator-game
+      artifact-prefix: rw-validator-image-${{ github.run_id }}
+    secrets: inherit
+
+  validate:
+    name: "Live test: ${{ matrix.display_name }}"
+    needs: [prepare, game-image]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate assertions for this exact candidate pack
+        run: |
+          python scripts/render_live_modpack_assertions.py \
+            --manifest validation/rimworld-1.6-live-modpacks.json \
+            --pack-id "${{ matrix.name }}" \
+            --output harness/Features/selected-mods.feature
+
+      - name: Run Pickle live-game suite
+        uses: RimWorks/mod-ci/.github/actions/pickle-run@v5
+        with:
+          game-image: ${{ fromJSON(needs.game-image.outputs['image-refs'])['1.6'] }}
+          mod-name: RimWorld Validator Harness
+          mod-package-id: com.heybroyo.rimworldvalidator
+          mod-dirs: harness:RimWorld Validator Harness
+          backend: harmony
+          game-version: "1.6"
+          workshop-mods: ${{ matrix.workshop_mods }}
+          pickle-version: v7.3.0
+          suite-filter: RimWorld Validator Harness
+          unfiltered: false
+          platform: linux
+          set-name: ${{ matrix.name }}
+          leg-index: ${{ matrix.index }}
+          run-timeout: 25
+          timeout-minutes: 55
+          retries: 0
+          report-only: false
+          report-dir: ${{ format('{0}/pickle-reports/{1}', github.workspace, matrix.name) }}
+          build-command: ""
+          dotnet-version: ""
+
+      - name: Install static validator
+        if: always()
+        run: python -m pip install --no-deps -e .
+
+      - name: Analyze the exact staged profile
+        if: always()
+        env:
+          PACK_ID: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$GITHUB_WORKSPACE/pickle-reports/$PACK_ID"
+          mkdir -p "$REPORT_DIR"
+          PROFILE="$RUNNER_TEMP/config/ModsConfig.xml"
+          if [[ -f "$PROFILE" ]]; then
+            rimworld-mod-validator analyze-profile "$PROFILE" \
+              --mods-dir "$RUNNER_TEMP/mods" \
+              --mods-dir "$HOME/.local/share/gamecrate/steam/steamapps/workshop/content/294100" \
+              --algorithm rimpy --format json \
+              --output "$REPORT_DIR/static-analysis.json"
+            python - "$REPORT_DIR/static-analysis.json" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              report = json.load(stream)
+          summary = report.get("summary", {})
+          row = f"| {report.get('gameVersion', 'unknown')} | {summary.get('errors', 0)} | {summary.get('warnings', 0)} | {summary.get('rejectedOrderEdges', 0)} |"
+          with open(sys.argv[2], "a", encoding="utf-8") as stream:
+              stream.write("\n### Static profile analysis\n\n| Game | Errors | Warnings | Rejected order edges |\n|---|---:|---:|---:|\n" + row + "\n")
+          if summary.get("errors", 0) > 0:
+              raise SystemExit("static preflight found error-level findings; see static-analysis.json")
+          PY
+          else
+            echo "Static profile analysis not run: staging did not produce ModsConfig.xml." | tee "$REPORT_DIR/static-analysis-not-run.txt"
+          fi
+
+      - name: Record Workshop and staged-file hashes
+        if: always()
+        env:
+          PACK_ID: ${{ matrix.name }}
+        run: |
+          python scripts/write_live_provenance.py \
+            --manifest validation/rimworld-1.6-live-modpacks.json \
+            --pack-id "$PACK_ID" \
+            --mods-root "$RUNNER_TEMP/mods" \
+            --workshop-root "$HOME/.local/share/gamecrate/steam/steamapps/workshop/content/294100" \
+            --config "$RUNNER_TEMP/config/ModsConfig.xml" \
+            --output "$GITHUB_WORKSPACE/pickle-reports/$PACK_ID/input-provenance.json"
+
+      - name: Upload live report and reproducibility evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-pack-${{ matrix.name }}
+          path: pickle-reports/${{ matrix.name }}/
+          if-no-files-found: warn
+          retention-days: 30
