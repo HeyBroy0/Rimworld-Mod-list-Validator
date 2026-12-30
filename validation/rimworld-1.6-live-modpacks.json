@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "snapshotDate": "2026-12-30",
+  "game": {
+    "version": "1.6",
+    "steamBranch": "public",
+    "pickleVersion": "v7.3.0"
+  },
+  "implicitPackageIds": [
+    "ludeon.rimworld",
+    "brrainz.harmony",
+    "RimWorks.RimLogging",
+    "rimworks.pickle",
+    "com.heybroy0.rimworldvalidator"
+  ],
+  "notes": [
+    "Published file IDs are pinned, but Steam Workshop content can change in place.",
+    "The workflow records hashes of the exact Workshop files staged for each run.",
+    "Harmony, RimLogging, Pickle, and the validator harness are supplied by the CI staging process.",
+    "The shared RimLogging Workshop item is included in provenance hashing even though the upstream staging action adds it automatically."
+  ],
+  "packs": [
+    {
+      "id": "baseline",
+      "label": "Vanilla + validator baseline",
+      "purpose": "Control profile for separating base-game and harness issues from mod interactions.",
+      "mods": []
+    },
+    {
+      "id": "ui-tools",
+      "label": "UI and work-management tools",
+      "purpose": "Tests two independent UI/workflow extensions together against the same menu, colony, simulation, and persistence suite.",
+      "mods": [
+        {
+          "name": "Dubs Mint Menus",
+          "packageId": "Dubwise.DubsMintMenus",
+          "publishedFileId": "1446523594",
+          "requires": []
+        },
+        {
+          "name": "Work Tab (Continued)",
+          "packageId": "fluffy.worktab",
+          "publishedFileId": "3453549086",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "worldgen",
+      "label": "World-generation extensions",
+      "purpose": "Combines terrain/world-generation changes with map preview and its declared library dependency.",
+      "mods": [
+        {
+          "name": "HugsLib",
+          "packageId": "UnlimitedHugs.HugsLib",
+          "publishedFileId": "818773962",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Geological Landforms",
+          "packageId": "m00nl1ght.GeologicalLandforms",
+          "publishedFileId": "2773943594",
+          "requires": []
+        },
+        {
+          "name": "Map Preview",
+          "packageId": "m00nl1ght.MapPreview",
+          "publishedFileId": "2800857642",
+          "requires": [
+            "brrainz.harmony",
+            "UnlimitedHugs.HugsLib"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plant-food",
+      "label": "Plant and food framework stack",
+      "purpose": "Tests the Vanilla Expanded framework with two content extensions that depend on it.",
+      "mods": [
+        {
+          "name": "Vanilla Expanded Framework",
+          "packageId": "OskarPotocki.VanillaFactionsExpanded.Core",
+          "publishedFileId": "2023507013",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Vanilla Plants Expanded",
+          "packageId": "VanillaExpanded.VPlantsE",
+          "publishedFileId": "2134308522",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        },
+        {
+          "name": "Vanilla Cooking Expanded",
+          "packageId": "VanillaExpanded.VCookE",
+          "publishedFileId": "2134308519",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ui-production",
+      "label": "UI + plant/food production",
+      "purpose": "Combines the independent UI tools with the framework and plant/food extensions to screen cross-category interactions.",
+      "mods": [
+        {
+          "name": "Dubs Mint Menus",
+          "packageId": "Dubwise.DubsMintMenus",
+          "publishedFileId": "1446523594",
+          "requires": []
+        },
+        {
+          "name": "Work Tab (Continued)",
+          "packageId": "fluffy.worktab",
+          "publishedFileId": "3453549086",
+          "requires": []
+        },
+        {
+          "name": "Vanilla Expanded Framework",
+          "packageId": "OskarPotocki.VanillaFactionsExpanded.Core",
+          "publishedFileId": "2023507013",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Vanilla Plants Expanded",
+          "packageId": "VanillaExpanded.VPlantsE",
+          "publishedFileId": "2134308522",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        },
+        {
+          "name": "Vanilla Cooking Expanded",
+          "packageId": "VanillaExpanded.VCookE",
+          "publishedFileId": "2134308519",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "world-production",
+      "label": "Worldgen + plant/food production",
+      "purpose": "Combines world-generation/map-preview dependencies with the framework and two content extensions.",
+      "mods": [
+        {
+          "name": "HugsLib",
+          "packageId": "UnlimitedHugs.HugsLib",
+          "publishedFileId": "818773962",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Geological Landforms",
+          "packageId": "m00nl1ght.GeologicalLandforms",
+          "publishedFileId": "2773943594",
+          "requires": []
+        },
+        {
+          "name": "Map Preview",
+          "packageId": "m00nl1ght.MapPreview",
+          "publishedFileId": "2800857642",
+          "requires": [
+            "brrainz.harmony",
+            "UnlimitedHugs.HugsLib"
+          ]
+        },
+        {
+          "name": "Vanilla Expanded Framework",
+          "packageId": "OskarPotocki.VanillaFactionsExpanded.Core",
+          "publishedFileId": "2023507013",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Vanilla Plants Expanded",
+          "packageId": "VanillaExpanded.VPlantsE",
+          "publishedFileId": "2134308522",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        },
+        {
+          "name": "Vanilla Cooking Expanded",
+          "packageId": "VanillaExpanded.VCookE",
+          "publishedFileId": "2134308519",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "integrated",
+      "label": "Integrated candidate pack",
+      "purpose": "Combines every selected extension family to expose higher-order conflicts that single-family packs cannot reveal.",
+      "mods": [
+        {
+          "name": "Dubs Mint Menus",
+          "packageId": "Dubwise.DubsMintMenus",
+          "publishedFileId": "1446523594",
+          "requires": []
+        },
+        {
+          "name": "Work Tab (Continued)",
+          "packageId": "fluffy.worktab",
+          "publishedFileId": "3453549086",
+          "requires": []
+        },
+        {
+          "name": "HugsLib",
+          "packageId": "UnlimitedHugs.HugsLib",
+          "publishedFileId": "818773962",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Geological Landforms",
+          "packageId": "m00nl1ght.GeologicalLandforms",
+          "publishedFileId": "2773943594",
+          "requires": []
+        },
+        {
+          "name": "Map Preview",
+          "packageId": "m00nl1ght.MapPreview",
+          "publishedFileId": "2800857642",
+          "requires": [
+            "brrainz.harmony",
+            "UnlimitedHugs.HugsLib"
+          ]
+        },
+        {
+          "name": "Vanilla Expanded Framework",
+          "packageId": "OskarPotocki.VanillaFactionsExpanded.Core",
+          "publishedFileId": "2023507013",
+          "requires": [
+            "brrainz.harmony"
+          ]
+        },
+        {
+          "name": "Vanilla Plants Expanded",
+          "packageId": "VanillaExpanded.VPlantsE",
+          "publishedFileId": "2134308522",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        },
+        {
+          "name": "Vanilla Cooking Expanded",
+          "packageId": "VanillaExpanded.VCookE",
+          "publishedFileId": "2134308519",
+          "requires": [
+            "OskarPotocki.VanillaFactionsExpanded.Core"
+          ]
+        }
+      ]
+    }
+  ],
+  "sharedWorkshopMods": [
+    {
+      "name": "RimLogging",
+      "packageId": "RimWorks.RimLogging",
+      "publishedFileId": "3733484696",
+      "suppliedBy": "RimWorks/mod-ci v5 staging action"
+    }
+  ]
+}
