@@ -79,6 +79,16 @@ class RejectedRule:
     reason: str
     cycle_path: list[str]
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "before": self.before,
+            "after": self.after,
+            "source": self.source,
+            "priority": self.priority,
+            "reason": self.reason,
+            "cyclePath": list(self.cycle_path),
+        }
+
 
 @dataclass
 class Finding:
@@ -104,6 +114,15 @@ def _li(node: ET.Element | None) -> list[str]:
     if not values and (node.text or "").strip():
         values = [node.text.strip()]
     return list(dict.fromkeys(x.casefold() for x in values if x))
+
+
+def _li_preserve(node: ET.Element | None) -> list[str]:
+    if node is None:
+        return []
+    values = [((x.text or "").strip().casefold()) for x in _children(node, "li")]
+    if not values and (node.text or "").strip():
+        values = [node.text.strip().casefold()]
+    return [value for value in values if value]
 
 
 def _version_section(root: ET.Element, base: str, game_version: str) -> ET.Element | None:
@@ -389,7 +408,7 @@ def analyze_profile(
     version_node = _child(root, "version")
     game_version = (version_node.text or "").strip() if version_node is not None else "unknown"
     active_node = _child(root, "activeMods")
-    original = _li(active_node)
+    original = _li_preserve(active_node)
     if not original:
         raise ValueError("ModsConfig.xml has an empty activeMods section.")
     mods = set(original)
@@ -565,7 +584,7 @@ def analyze_profile(
         "duplicateMetadata":duplicate_metadata,"duplicateActivePackageIds":duplicate_active,
         "originalMods":original,"sortedMods":ordered,"tierByMod":tiers,
         "acceptedOrderingRules":[asdict(x) for x in accepted],
-        "rejectedOrderingRules":[asdict(x) for x in rejected],
+        "rejectedOrderingRules":[x.to_dict() for x in rejected],
         "findings":[asdict(x) for x in findings],
         "communityRulesTimestamp":timestamp,
         "summary":{"errors":sum(f.severity=="error" for f in findings),
