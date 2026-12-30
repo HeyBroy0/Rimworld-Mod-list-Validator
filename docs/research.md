@@ -106,3 +106,101 @@ RimTest Redux is an in-game unit-test framework for mod authors. It discovers at
 | Mod-author unit tests | Optional RimTest Redux integration |
 
 The differentiator should be the **orchestrator for arbitrary mod profiles**: taking an existing profile, resolving a reproducible snapshot, coordinating multiple test layers, and automatically isolating failures. The underlying game-test and ordering capabilities already exist elsewhere.
+
+
+## 7. RimBridgeServer and GABS — live inspection and AI orchestration
+
+Repositories:
+- https://github.com/pardeike/RimBridgeServer
+- https://github.com/pardeike/GABS
+
+RimBridgeServer runs inside RimWorld and exposes live game state and high-level actions to external tools. Its current tool surface includes mod configuration and load-order operations, UI/game-state inspection, screenshots, operation and log journals, JSON/Lua automation scripts, and optional Dubs Performance Analyzer profiling. The inspected latest release is v2.8.0 (December 4, 2026). The repository is MIT-licensed.
+
+GABS starts and supervises game processes, attaches to RimBridgeServer, and mirrors the bridge tools through MCP for AI clients and external harnesses.
+
+**Recommendation:** install the released mod as a runtime dependency. Use the existing tools first. If a missing capability becomes clear, write a small companion DLL against the published RimBridgeServer.Sdk NuGet package. Avoid copying the entire server into this repository or maintaining a fork before there is a specific technical blocker.
+
+Pickle and RimBridgeServer have different roles: Pickle supplies declarative repeatable scenarios and test reports; RimBridgeServer supplies live discovery/control and profiling. A validator can use both in one run.
+
+Useful references:
+- https://github.com/pardeike/RimBridgeServer/blob/main/README.md
+- https://github.com/pardeike/RimBridgeServer/blob/main/docs/tool-reference.md
+- https://github.com/pardeike/RimBridgeServer/blob/main/LICENSE
+- https://github.com/pardeike/GABS
+
+## 8. RimManager — newer static load-order and conflict-analysis reference
+
+Repository: https://github.com/SalehBusbait/RimManager  
+License: MIT.
+
+RimManager describes itself as a cross-platform desktop mod manager with deterministic load-order sorting, assembly-level conflict detection, dependency checks, and conflict attribution for overlapping Defs and Harmony methods. It is currently labelled a pre-release; its README reports beta use on a 565-mod installation and notes a limited reviewer base. Treat those as author-reported maturity signals, not independent validation.
+
+**Recommendation:** study its sorting graph, assembly/content conflict analysis, and test suite. Its core logic may offer reusable algorithms, but its desktop application is not itself a candidate-set optimizer or a runtime compatibility test runner. Assess the exact source module and its dependencies before copying any code.
+
+Useful references:
+- https://github.com/SalehBusbait/RimManager
+- https://github.com/SalehBusbait/RimManager/blob/main/src/RimManager.App/Services/ConflictAnalysisService.cs
+
+## 9. RimWorld modlist compatibility checker — static pair checks
+
+Repository: https://github.com/jlaw3855/rimworld-mod-checker
+
+This read-only RimWorld 1.6 checker reports missing dependencies and DLC requirements, incompatible mod pairs, unsupported version declarations, load-order violations, duplicate package IDs, DefName collisions, duplicate DLL names, and optional Core definition overwrites.
+
+Its README states important limits: it is a Windows 11 tool, does not detect runtime C# patch conflicts, cannot fully evaluate XPath patch interactions, and does not include community rule databases in its first version.
+
+**Recommendation:** use its check categories as a reference and compare its detection coverage with our static preflight. It is not the runtime pair-testing engine or maximum-set optimizer.
+
+Useful reference: https://github.com/jlaw3855/rimworld-mod-checker
+
+## 10. BetterModSort — AI suggestions from observed errors
+
+Repository: https://github.com/Yan-Zero/BetterModSort
+
+BetterModSort describes an LLM-assisted load-order workflow. It intercepts game errors during startup and play, analyzes likely mod attribution, retains findings, and uses the mod list and actual error logs to suggest a load order.
+
+**Recommendation:** study its use of observed error evidence as AI context. Treat LLM output as a proposed explanation or ordering suggestion, not as a verified compatibility result. The validator's deterministic tests and constraint engine must remain authoritative.
+
+Useful reference: https://github.com/Yan-Zero/BetterModSort
+
+## 11. NIST ACTS — constrained combinatorial test generation
+
+Project: https://csrc.nist.gov/Projects/automated-combinatorial-testing-for-software/acts-library
+
+NIST ACTS provides combinatorial t-way testing and covering-array generation. A covering array can compress a very large set of modeled factor combinations into a much smaller number of configurations. The ACTS guidance also describes constraints for combinations that cannot occur.
+
+**Recommendation:** evaluate ACTS before writing a covering-array generator. Use 2-way screening as a broad first pass, then higher-strength testing for clusters with prior failures or higher risk. Pairwise coverage is not a guarantee that every higher-order failure will be found.
+
+Useful references:
+- https://csrc.nist.gov/Projects/automated-combinatorial-testing-for-software/faqs
+- https://csrc.nist.gov/Projects/automated-combinatorial-testing-for-software/acts-library
+
+## 12. Google OR-Tools CP-SAT — candidate selection and scheduling solver
+
+Project: https://developers.google.com/optimization
+
+Google OR-Tools has an official .NET NuGet package and a CP-SAT solver suited to models with many Boolean decisions and integer constraints. This maps naturally to candidate inclusion variables, mandatory/excluded mods, dependency implications, explicit incompatibility pairs, weighted preferences, validation budgets, and test scheduling.
+
+**Recommendation:** keep the optimizer behind a small internal interface and evaluate CP-SAT on synthetic graphs before introducing it into runtime code. OR-Tools solves the model we give it; it does not discover undocumented RimWorld runtime incompatibilities by itself.
+
+Useful references:
+- https://developers.google.com/optimization/install/dotnet/
+- https://developers.google.com/optimization/cp/cp_solver
+
+## Updated composition
+
+| Concern | Recommended building block |
+|---|---|
+| Mod metadata, dependencies, ordering | Own parser + RimSort CC0 rules; study RimManager |
+| Static pair/conflict findings | Own findings model; compare RimManager and rimworld-mod-checker |
+| Maximum-weight candidate selection | OR-Tools CP-SAT behind an internal solver interface |
+| Broad pairwise/higher-order screening | NIST ACTS evaluation plus targeted runtime tests |
+| Startup/world-generation smoke | Quickstarts |
+| Main-menu and gameplay interactions | Pickle |
+| Live game inspection and profiling | RimBridgeServer |
+| External process and AI bridge | GABS |
+| CI game install/container/run | RimWorks/mod-ci |
+| Log attribution and broken-mod isolation | Own normalized evidence model, informed by RimWorld Mod Manager and BetterModSort |
+| Mod-author unit tests | Optional RimTest Redux integration |
+
+No project reviewed here appears to combine all of the following in one ready-to-use system: candidate-pool optimization for the largest feasible mod set, reproducible runtime pair and higher-order compatibility testing, and AI-selected declarative game tests/benchmarks. That orchestration layer is the opportunity for this repository.
