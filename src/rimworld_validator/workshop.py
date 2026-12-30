@@ -122,7 +122,7 @@ def ingest_profile(
     if root.tag != "ModsConfigData":
         raise WorkshopIngestionError("Expected ModsConfigData root in profile.")
     active = next((x for x in root if x.tag.casefold() == "activemods"), None)
-    package_ids = [(x.text or "").strip().casefold() for x in active or [] if x.tag.casefold() == "li"]
+    package_ids = [(x.text or "").strip().casefold() for x in (active if active is not None else []) if x.tag.casefold() == "li"]
     package_ids = [x for x in package_ids if x]
     if not package_ids:
         raise WorkshopIngestionError("Profile contains no active package IDs.")

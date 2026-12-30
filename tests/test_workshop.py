@@ -61,7 +61,10 @@ class WorkshopIngestionTests(unittest.TestCase):
             self.assertIn("+login", command)
             self.assertIn("anonymous", command)
             self.assertIn("+workshop_download_item", command)
-            item = content / command[command.index("+workshop_download_item") + 2]
+            workshop_id = command[command.index("+workshop_download_item") + 2]
+            if workshop_id == "9876543210":
+                return SimpleNamespace(returncode=1, stderr="synthetic download failure", stdout="")
+            item = content / workshop_id
             about = item / "About"
             about.mkdir(parents=True)
             (about / "About.xml").write_text(
