@@ -251,3 +251,14 @@ A completed run should produce:
 - `trials.jsonl`: every bisection subset, result, seed, and duration.
 
 A failed game run must still upload its logs and partial reports. Use `if: always()` on artifact upload and report publication steps.
+
+
+## External live-game bridge
+
+[Pickle](https://github.com/RimWorks/Rimworld-Pickle) remains the declarative scenario runner and functional pass/fail oracle. [RimBridgeServer](https://github.com/pardeike/RimBridgeServer) is an optional live inspection/control plane: it can report game/UI state, inspect the configured and loaded mod sets, expose operation/log journals, run structured scripts, and collect optional Dubs Performance Analyzer snapshots. [GABS](https://github.com/pardeike/GABS) can supervise the process and expose the bridge to external AI/harness clients.
+
+Use the bridge for state discovery, adaptive diagnosis, and optional profiling. Keep baseline test assertions in checked-in Pickle/Quickstarts scenarios so test results are deterministic and reviewable. The bridge can change the on-disk mod configuration, but a changed configuration must be loaded by a fresh game process before it is treated as the active session.
+
+## Candidate selection and test planning
+
+The candidate-pool optimizer, compatibility evidence model, constrained pairwise/higher-order test generation, and AI-generated RunPlan are specified separately in [selection and orchestration](selection-and-orchestration.md). The key separation is that an optimizer selects against known constraints, while the game test harness supplies new evidence. Do not promote inferred overlaps or unminimized failures into hard incompatibility constraints.
