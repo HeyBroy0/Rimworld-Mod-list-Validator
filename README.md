@@ -1,60 +1,74 @@
 # RimWorld Mod List Validator
 
-A CI-driven validator for RimWorld mod lists. The goal is to determine whether a selected mod profile can load and survive a repeatable set of normal gameplay checks, then produce evidence that helps identify the mod or interaction responsible for failures.
+A CI-driven validator and optimizer for RimWorld mod profiles. The goal is to determine whether a selected mod profile can load and survive repeatable gameplay checks, identify problematic mod interactions, and build the largest useful working set from a pool of candidate mods.
 
 > **Project status:** design scaffold. No validator executable or live-game workflow has been implemented yet.
 
 ## Design direction
 
-Build this as a layered validator rather than a single launch-and-grep script:
+Build this as a layered system rather than a single launch-and-grep script:
 
-1. **Static preflight** — read `ModsConfig.xml` and each mod's `About.xml`; check duplicate package IDs, missing dependencies, supported game versions, load-order rules, declared incompatibilities, and obvious assembly/file overlaps.
-2. **Startup smoke test** — start the selected RimWorld build with a deterministic quickstart and capture startup/def-loading diagnostics.
-3. **Live gameplay scenarios** — use [RimWorks/Pickle](https://github.com/RimWorks/Rimworld-Pickle) to exercise the real game UI and simulation: main menu, in-game tabs and dialogs, world/map generation, safe world events, pawn orders, construction blueprints, and save/reload.
-4. **Log and conflict analysis** — classify errors and warnings, retain the raw logs, associate stack traces and overlapping assets with candidate mods, and distinguish hard failures from known noise.
-5. **Automated isolation** — when a full profile fails but its base profile passes, run dependency-aware delta debugging to find a single suspect or a group of mods that only fail together.
+1. **Static preflight** — read ModsConfig.xml and each mod's About.xml; check duplicate package IDs, missing dependencies, supported game versions, load-order rules, declared incompatibilities, and content/assembly overlaps.
+2. **Candidate selection** — solve for a maximum-cardinality or maximum-weight feasible subset under known dependencies, incompatibilities, user priorities, and validation budget.
+3. **Startup smoke test** — start the selected RimWorld build with a deterministic quickstart and capture startup/Def-loading diagnostics.
+4. **Live gameplay scenarios** — use Pickle to exercise the actual game UI and simulation: main menu, in-game tabs and dialogs, world/map generation, safe world events, pawn orders, construction blueprints, and save/reload.
+5. **Live inspection and orchestration** — use RimBridgeServer/GABS for game state, mod configuration visibility, operation journals, adaptive diagnostics, and optional profiling.
+6. **Compatibility discovery** — use constrained pairwise/t-way test plans plus dependency-aware bisection to discover individual and higher-order incompatible combinations.
+7. **AI test planning** — select approved scenarios and benchmarks from a checked-in catalog; validate the generated run plan before execution.
+8. **Reporting and learning** — classify logs, retain raw evidence, explain exclusions and known conflicts, and version runtime findings by exact game/mod/scenario hashes.
 
 ## Why GitHub Actions is viable
 
-The [RimWorks/mod-ci](https://github.com/RimWorks/mod-ci) project already provides reusable workflows for building a RimWorld game image and running Pickle against a live game in a container. This gives us a practical online-first path on GitHub-hosted Linux runners. See [CI feasibility](docs/ci-feasibility.md) for the credential, platform, and reproducibility constraints.
+The RimWorks/mod-ci project already provides reusable workflows for building a RimWorld game image and running Pickle against a live game in a container. This gives us a practical online-first path on GitHub-hosted Linux runners. See [CI feasibility](docs/ci-feasibility.md) for credential, platform, and reproducibility constraints.
 
 ## Existing projects to build on
 
 - [Pickle](https://github.com/RimWorks/Rimworld-Pickle) — live-game Gherkin scenarios, UI interactions, simulation assertions, screenshots, JUnit and HTML reports.
 - [Quickstarts](https://github.com/RimWorks/Rimworld-Quickstarts) — deterministic quicktest worlds with JSON/JUnit verification and startup log checks.
+- [RimBridgeServer](https://github.com/pardeike/RimBridgeServer) — live game inspection/control, JSON/Lua scripts, log/operation journals, optional Dubs Performance Analyzer integration. Use the released mod and SDK rather than copying the server.
+- [GABS](https://github.com/pardeike/GABS) — process lifecycle and MCP bridge orchestration for AI clients.
 - [RimSort Community Rules Database](https://github.com/RimSort/Community-Rules-Database) — community load-order rules, released under CC0.
 - [RimWorld Mod Manager](https://github.com/Kansikoru/rimworld-mod-manager) — dependency/load-order checks, log analysis, override diagnostics, and dependency-aware broken-mod search.
+- [RimManager](https://github.com/SalehBusbait/RimManager) — pre-release manager with deterministic sorting and assembly-level conflict analysis.
 - [RimTest Redux](https://github.com/ilyvion/rimtest-redux) — in-game unit tests for mod authors; complementary to whole-list integration tests.
+- [BetterModSort](https://github.com/Yan-Zero/BetterModSort) — LLM-assisted load-order suggestions informed by observed game errors.
+- [NIST ACTS](https://csrc.nist.gov/Projects/automated-combinatorial-testing-for-software/acts-library) — candidate tool for constrained t-way covering-array generation.
+- [Google OR-Tools](https://developers.google.com/optimization) — candidate .NET solver for maximum-weight mod selection and constrained test scheduling.
 
-The comparison and recommended division of responsibility are in [research notes](docs/research.md).
+The recommended division of responsibility and integration/rewriting decisions are in [research notes](docs/research.md). The proposed optimizer and AI planner are specified in [selection and orchestration](docs/selection-and-orchestration.md).
 
 ## Proposed repository layout
 
 ```text
 .github/workflows/       GitHub Actions entry points
-docs/                    Architecture, CI constraints, research, scenario plan
-manifest/                Example mod-list and test-profile manifests
+docs/                    Architecture, CI constraints, research, test plans
+manifest/                Candidate pools, resolved profile, policy manifests
+catalog/                 Approved Pickle/Quickstarts/bridge test catalog
 harness/                 RimWorld test mod and Pickle feature files
-src/                     Static checks, log normalization, bisection controller
-tests/                   Parser, rule, report, and algorithm tests
+src/                     Static checks, optimizer, planner, log normalization
+tests/                   Parser, rule, solver, planner, report, algorithm tests
 ```
 
 ## Design principles
 
-- Pin the RimWorld build and record the exact mod versions/hashes used in each run.
-- Preserve the submitted load order for the first run; report suggested changes separately.
-- Keep Core, DLC, and required dependencies enabled during isolation runs.
-- Treat warnings as evidence, not automatic failures. Use a reviewed allowlist and retain ignored messages in the report.
-- Keep each scenario reproducible with a seed, fixture, game build ID, profile hash, and scenario version.
-- Never silently edit the user's source mod list. Produce a proposed corrected profile and explain every change.
+- Pin the RimWorld build and record exact mod versions/hashes used in each run.
+- Preserve the submitted load order for the initial diagnostic run; report suggested changes separately.
+- Keep Core, selected DLC, and required dependencies enabled in every trial.
+- Distinguish a maximal set from a maximum set; report whether the optimizer proved optimal or only found a feasible result within its time budget.
+- Treat content/assembly overlap and warnings as evidence, not automatic proof of incompatibility.
+- Only learn a hard runtime incompatibility rule after the failing set has been minimized and reproduced.
+- Keep test plans declarative and restricted to approved scenario IDs; AI proposes plans, deterministic code validates and executes them.
+- Treat functional testing and performance benchmarking as separate phases.
+- Never silently edit the user's source mod list. Produce a proposed profile and explain every change.
 - Keep proprietary game files and authentication material out of public artifacts and logs.
 
 ## First milestone
 
-Implement the static manifest/metadata validator and its unit tests. In parallel, add a minimal Quickstarts smoke-test profile and a Pickle suite for main-menu, menu/tab, movement-order, construction-blueprint, and save/reload checks. Only after those produce stable artifacts should automatic bisection be enabled.
+Implement the static candidate manifest/metadata validator and unit tests. Add dependency closure, explicit incompatibility rules, and an explainable greedy builder. Then evaluate OR-Tools CP-SAT on the same synthetic test graphs. In parallel, prepare a minimal Quickstarts smoke test and Pickle baseline suite. Only after those results are stable should runtime-learned constraints, large combination matrices, and automatic plan generation be enabled.
 
 See:
 - [Architecture](docs/architecture.md)
 - [CI feasibility](docs/ci-feasibility.md)
 - [Research notes](docs/research.md)
 - [Validation scenario plan](docs/validation-plan.md)
+- [Selection and orchestration](docs/selection-and-orchestration.md)
