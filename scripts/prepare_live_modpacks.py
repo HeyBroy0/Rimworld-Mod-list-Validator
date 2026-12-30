@@ -18,7 +18,7 @@ IMPLICIT = {
     "brrainz.harmony",
     "rimworks.rimlogging",
     "rimworks.pickle",
-    "com.heybroyo.rimworldvalidator",
+    "com.heybroy0.rimworldvalidator",
 }
 
 
@@ -36,6 +36,16 @@ def load_and_validate(path: Path) -> dict[str, Any]:
     implicit = {norm(x) for x in data.get("implicitPackageIds", [])}
     if not IMPLICIT.issubset(implicit):
         raise ValueError("implicitPackageIds must include Core, Harmony, RimLogging, Pickle, and the harness.")
+    shared = data.get("sharedWorkshopMods", [])
+    shared_ids: set[str] = set()
+    for item in shared:
+        package_id = str(item.get("packageId", "")).strip()
+        file_id = str(item.get("publishedFileId", "")).strip()
+        if norm(package_id) not in implicit or not file_id.isdigit():
+            raise ValueError(f"Invalid shared Workshop item: {item!r}.")
+        if file_id in shared_ids:
+            raise ValueError(f"Duplicate shared Workshop item: {file_id}.")
+        shared_ids.add(file_id)
     packs = data.get("packs")
     if not isinstance(packs, list) or len(packs) != 7:
         raise ValueError("The live campaign must define exactly seven candidate packs.")
