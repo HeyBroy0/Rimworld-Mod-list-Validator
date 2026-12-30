@@ -45,7 +45,7 @@ Each job uploads:
 - input-provenance.json, including each candidate package ID, Workshop item ID, About.xml package-ID verification, and per-file SHA-256 hashes;
 - diagnostic text explaining why a stage did not run.
 
-The provenance step verifies that the downloaded Workshop folder's About.xml matches the manifest package ID. It does not assume that a pinned published-file ID implies immutable content; the actual files are hashed for the run.
+The provenance step verifies that each candidate Workshop folder and the shared RimLogging folder's About.xml matches the manifest package ID. It does not assume that a pinned published-file ID implies immutable content; the actual files are hashed for the run.
 
 The workflow does not remove mods automatically. A failed pack is diagnostic evidence, not proof that one named package is individually defective. Minimize and reproduce a failure before creating a persistent incompatibility rule or suggesting an exclusion.
 
@@ -53,7 +53,7 @@ The workflow does not remove mods automatically. A failed pack is diagnostic evi
 
 The pull request workflow runs this campaign for changes to the manifest, harness, scripts, tests, and workflow. It can also be started manually from the GitHub Actions tab using the workflow-dispatch trigger.
 
-The game image is built through RimWorks/mod-ci v5 for Steam branch public, with game version 1.6 written into ModsConfig.xml. That image is reused by all seven pack jobs. The shared game-image workflow serializes Steam login builds; the seven test legs then run concurrently.
+The game image is built through RimWorks/mod-ci v5 for Steam branch public, with game version 1.6 written into ModsConfig.xml. The image is pushed to the private GHCR package ghcr.io/heybroy0/rimworld-validator-game. That image is reused by all seven pack jobs. The shared game-image workflow serializes Steam login builds; the seven test legs then run concurrently.
 
 The live image requires the RimWorld build to be accessible to the image builder. If the image build cannot retrieve the game anonymously, add the required Steam credentials as repository Actions secrets named STEAM_USERNAME and STEAM_CONFIG_VDF_B64 (and DEPOTDOWNLOADER_ACCOUNT_B64 if the upstream action requires it). Never put Steam credentials in files, logs, issues, or this chat. The Workshop mods themselves are downloaded anonymously by the upstream staging action.
 
