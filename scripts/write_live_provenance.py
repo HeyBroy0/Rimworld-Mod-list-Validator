@@ -54,12 +54,15 @@ def main() -> int:
     pack = packs[0]
     missing: list[str] = []
     workshop_records: list[dict[str, Any]] = []
-    for mod in pack["mods"]:
+    shared_mods = [dict(mod, source="shared") for mod in manifest.get("sharedWorkshopMods", [])]
+    candidate_mods = [dict(mod, source="candidate") for mod in pack["mods"]]
+    for mod in shared_mods + candidate_mods:
         root = args.workshop_root / str(mod["publishedFileId"])
         about = root / "About" / "About.xml"
         observed_id = read_package_id(about)
         record = {
             "name": mod["name"],
+            "source": mod["source"],
             "expectedPackageId": mod["packageId"],
             "publishedFileId": str(mod["publishedFileId"]),
             "present": root.is_dir(),
