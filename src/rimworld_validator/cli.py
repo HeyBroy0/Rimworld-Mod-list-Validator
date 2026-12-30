@@ -46,6 +46,22 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--output", type=Path, help="write the full JSON report to this path")
     analyze.add_argument("--format", choices=("text", "json"), default="text")
 
+    ingest = subparsers.add_parser(
+        "ingest-workshop", help="resolve and download public active Workshop mods with anonymous SteamCMD"
+    )
+    ingest.add_argument("input", type=Path, help="ModsConfig.xml profile")
+    ingest.add_argument("--steam-db", type=Path, required=True, help="RimPy/RimSort-compatible SteamDB JSON")
+    ingest.add_argument("--workshop-root", type=Path, default=Path(".workshop-cache"))
+    ingest.add_argument("--steamcmd", help="SteamCMD executable path; defaults to PATH lookup")
+    ingest.add_argument("--timeout", type=int, default=900)
+    ingest.add_argument("--retries", type=int, default=2)
+    ingest.add_argument("--output", type=Path, default=Path("reports/workshop-ingestion.json"))
+    ingest.add_argument("--analysis-output", type=Path, default=Path("reports/workshop-analysis.json"))
+    ingest.add_argument("--format", choices=("text", "json"), default="text")
+    ingest.add_argument("--algorithm", choices=("topological", "rimpy"), default="topological")
+    ingest.add_argument("--community-rules", type=Path)
+    ingest.add_argument("--no-community-rules", action="store_true")
+
     refresh = subparsers.add_parser(
         "update-community-rules", help="refresh the bundled RimSort CC0 Community Rules snapshot"
     )
@@ -65,6 +81,35 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(f"Updated {result['path']}: {result['entries']} rules, timestamp {result['timestamp']}, {result['bytes']} bytes.")
         return 0
+
+    if args.command == "ingest-workshop":
+        from .static_analyzer import analyze_profile
+        from .workshop import WorkshopIngestionError, ingest_profile, write_ingestion_manifest
+        try:
+            report = ingest_profile(
+                args.input, args.steam_db, args.workshop_root,
+                steamcmd=args.steamcmd, timeout_seconds=args.timeout, retries=args.retries,
+            )
+            write_ingestion_manifest(report, args.output)
+            print(f"Workshop ingestion: {report['verifiedCount']}/{report['activePackageCount']} verified; manifest: {args.output}")
+            if report["verifiedCount"]:
+                analysis = analyze_profile(
+                    args.input, [Path(x["path"]).parent for x in report["items"]
+                                 if x.get("status") == "verified"],
+                    community_rules_path=args.community_rules,
+                    steam_db_path=args.steam_db,
+                    algorithm=args.algorithm,
+                    use_bundled_community_rules=not args.no_community_rules,
+                )
+                analysis["workshopIngestionManifest"] = str(args.output)
+                analysis["workshopIngestionComplete"] = report["complete"]
+                args.analysis_output.parent.mkdir(parents=True, exist_ok=True)
+                args.analysis_output.write_text(json.dumps(analysis, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                print(f"Static analysis: {analysis['metadataCount']} metadata records; report: {args.analysis_output}")
+        except (WorkshopIngestionError, ValueError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        return 0 if report["complete"] else 4
 
     if args.command == "analyze-profile":
         from .static_analyzer import analyze_profile
