@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 1,
+  "gameVersion": "1.6.4850 rev645",
+  "description": "Synthetic, interaction-focused validation profiles. No real mod content is included.",
+  "packs": [
+    {
+      "id": "framework-chain",
+      "label": "Framework and extension chain",
+      "description": "Exercises a shared framework, a compatibility layer, and chained dependents.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.framework.foundation",
+          "name": "Foundation framework"
+        },
+        {
+          "packageId": "fixture.framework.compat",
+          "name": "Compatibility layer",
+          "dependencies": [
+            "fixture.framework.foundation"
+          ],
+          "loadAfter": [
+            "fixture.framework.foundation"
+          ]
+        },
+        {
+          "packageId": "fixture.extension.alpha",
+          "name": "Extension alpha",
+          "dependencies": [
+            "fixture.framework.compat"
+          ],
+          "loadAfter": [
+            "fixture.framework.compat"
+          ]
+        },
+        {
+          "packageId": "fixture.extension.beta",
+          "name": "Extension beta",
+          "dependencies": [
+            "fixture.extension.alpha"
+          ],
+          "loadAfter": [
+            "fixture.extension.alpha"
+          ]
+        }
+      ],
+      "startupSimulation": {
+        "initialStatus": "success"
+      },
+      "expectedResult": "synthetic_pass"
+    },
+    {
+      "id": "ui-overlays",
+      "label": "UI extensions and overlay patches",
+      "description": "Exercises a base UI API, several independent consumers, ordering constraints, and a removable leaf patch.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.ui.framework",
+          "name": "UI framework"
+        },
+        {
+          "packageId": "fixture.ui.panels",
+          "name": "Panel extension",
+          "dependencies": [
+            "fixture.ui.framework"
+          ],
+          "loadAfter": [
+            "fixture.ui.framework"
+          ]
+        },
+        {
+          "packageId": "fixture.ui.layoutpatch",
+          "name": "Layout patch",
+          "dependencies": [
+            "fixture.ui.framework"
+          ],
+          "loadAfter": [
+            "fixture.ui.panels"
+          ]
+        },
+        {
+          "packageId": "fixture.ui.theme",
+          "name": "Theme extension",
+          "dependencies": [
+            "fixture.ui.panels"
+          ],
+          "loadAfter": [
+            "fixture.ui.panels"
+          ]
+        }
+      ],
+      "startupSimulation": {
+        "initialStatus": "load_error"
+      },
+      "retrySteps": [
+        {
+          "reportedPackageIds": [
+            "fixture.ui.layoutpatch"
+          ],
+          "resultAfterRemoval": "success"
+        }
+      ],
+      "expectedResult": "recovered_failure"
+    },
+    {
+      "id": "storage-logistics",
+      "label": "Storage and logistics integration",
+      "description": "Exercises shared API dependencies, multiple consumers, and sourced incompatibility warnings.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.storage.framework",
+          "name": "Storage framework"
+        },
+        {
+          "packageId": "fixture.inventory.api",
+          "name": "Inventory API",
+          "dependencies": [
+            "fixture.storage.framework"
+          ]
+        },
+        {
+          "packageId": "fixture.logistics.bridge",
+          "name": "Logistics bridge",
+          "dependencies": [
+            "fixture.inventory.api"
+          ],
+          "loadAfter": [
+            "fixture.inventory.api"
+          ]
+        },
+        {
+          "packageId": "fixture.storage.monitor",
+          "name": "Storage monitor",
+          "dependencies": [
+            "fixture.storage.framework"
+          ],
+          "incompatibleWith": [
+            "fixture.logistics.bridge"
+          ]
+        }
+      ],
+      "startupSimulation": {
+        "initialStatus": "success"
+      },
+      "expectedResult": "synthetic_pass"
+    },
+    {
+      "id": "ecology-world",
+      "label": "World generation and environmental overlays",
+      "description": "Exercises layered world metadata, a community ordering cycle, and ambiguous diagnostics.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.worldgen.framework",
+          "name": "World generation framework"
+        },
+        {
+          "packageId": "fixture.biome.profile",
+          "name": "Biome profile",
+          "dependencies": [
+            "fixture.worldgen.framework"
+          ],
+          "loadAfter": [
+            "fixture.worldgen.framework"
+          ]
+        },
+        {
+          "packageId": "fixture.weather.overlay",
+          "name": "Weather overlay",
+          "dependencies": [
+            "fixture.worldgen.framework"
+          ],
+          "loadAfter": [
+            "fixture.map.visualizer"
+          ]
+        },
+        {
+          "packageId": "fixture.map.visualizer",
+          "name": "Map visualizer",
+          "dependencies": [
+            "fixture.worldgen.framework"
+          ],
+          "loadAfter": [
+            "fixture.weather.overlay"
+          ]
+        }
+      ],
+      "communityRules": {
+        "fixture.weather.overlay": {
+          "loadAfter": {
+            "fixture.map.visualizer": {
+              "comment": "Synthetic ordering constraint creates a deliberate cycle."
+            }
+          }
+        }
+      },
+      "startupSimulation": {
+        "initialStatus": "load_error"
+      },
+      "retrySteps": [
+        {
+          "reportedPackageIds": [
+            "fixture.weather.overlay",
+            "fixture.map.visualizer"
+          ],
+          "resultAfterRemoval": "success"
+        }
+      ],
+      "expectedResult": "needs_human_review"
+    },
+    {
+      "id": "research-production",
+      "label": "Research and production dependency graph",
+      "description": "Exercises alternative providers and detection of a missing required provider.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.research.framework",
+          "name": "Research framework"
+        },
+        {
+          "packageId": "fixture.recipe.api",
+          "name": "Recipe API",
+          "dependencies": [
+            {
+              "packageId": "fixture.research.provider",
+              "alternativePackageIds": [
+                "fixture.research.framework"
+              ],
+              "displayName": "Research provider"
+            }
+          ]
+        },
+        {
+          "packageId": "fixture.production.chain",
+          "name": "Production chain",
+          "dependencies": [
+            "fixture.power.api"
+          ],
+          "loadAfter": [
+            "fixture.recipe.api"
+          ]
+        }
+      ],
+      "startupSimulation": {
+        "initialStatus": "load_error"
+      },
+      "retrySteps": [
+        {
+          "reportedPackageIds": [
+            "fixture.production.chain"
+          ],
+          "resultAfterRemoval": "success"
+        }
+      ],
+      "expectedResult": "recovered_failure"
+    },
+    {
+      "id": "narrative-events",
+      "label": "Narrative events and dialogue extensions",
+      "description": "Exercises a shared event registry and independent dependent extensions across two recovery attempts.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.story.framework",
+          "name": "Story framework"
+        },
+        {
+          "packageId": "fixture.event.registry",
+          "name": "Event registry",
+          "dependencies": [
+            "fixture.story.framework"
+          ]
+        },
+        {
+          "packageId": "fixture.dialogue.extension",
+          "name": "Dialogue extension",
+          "dependencies": [
+            "fixture.event.registry"
+          ]
+        },
+        {
+          "packageId": "fixture.world-event.patch",
+          "name": "World event patch",
+          "dependencies": [
+            "fixture.event.registry"
+          ]
+        }
+      ],
+      "startupSimulation": {
+        "initialStatus": "load_error"
+      },
+      "retrySteps": [
+        {
+          "reportedPackageIds": [
+            "fixture.dialogue.extension"
+          ],
+          "resultAfterRemoval": "load_error"
+        },
+        {
+          "reportedPackageIds": [
+            "fixture.world-event.patch"
+          ],
+          "resultAfterRemoval": "success"
+        }
+      ],
+      "expectedResult": "recovered_failure"
+    },
+    {
+      "id": "integrated-systems",
+      "label": "Integrated multi-system profile",
+      "description": "Combines shared frameworks, UI, storage, environmental, and event extensions with a cycle and leaf retry candidate.",
+      "mods": [
+        {
+          "packageId": "ludeon.rimworld",
+          "name": "Core fixture",
+          "protected": true
+        },
+        {
+          "packageId": "fixture.integration.framework",
+          "name": "Integration framework"
+        },
+        {
+          "packageId": "fixture.integration.ui",
+          "name": "Integration UI",
+          "dependencies": [
+            "fixture.integration.framework"
+          ],
+          "loadAfter": [
+            "fixture.integration.framework"
+          ]
+        },
+        {
+          "packageId": "fixture.integration.storage",
+          "name": "Integration storage",
+          "dependencies": [
+            "fixture.integration.framework"
+          ],
+          "loadAfter": [
+            "fixture.integration.ui"
+          ]
+        },
+        {
+          "packageId": "fixture.integration.world",
+          "name": "Integration world layer",
+          "dependencies": [
+            "fixture.integration.framework"
+          ],
+          "loadAfter": [
+            "fixture.integration.storage"
+          ]
+        },
+        {
+          "packageId": "fixture.integration.events",
+          "name": "Integration events",
+          "dependencies": [
+            "fixture.integration.framework"
+          ],
+          "loadAfter": [
+            "fixture.integration.world"
+          ]
+        },
+        {
+          "packageId": "fixture.integration.patch",
+          "name": "Integration patch",
+          "dependencies": [
+            "fixture.integration.framework"
+          ],
+          "loadAfter": [
+            "fixture.integration.events"
+          ]
+        }
+      ],
+      "communityRules": {
+        "fixture.integration.framework": {
+          "loadAfter": {
+            "fixture.integration.patch": {
+              "comment": "Synthetic cross-system rule creates a deliberate low-priority cycle."
+            }
+          }
+        }
+      },
+      "startupSimulation": {
+        "initialStatus": "load_error"
+      },
+      "retrySteps": [
+        {
+          "reportedPackageIds": [
+            "fixture.integration.patch"
+          ],
+          "resultAfterRemoval": "success"
+        }
+      ],
+      "expectedResult": "recovered_failure"
+    }
+  ]
+}

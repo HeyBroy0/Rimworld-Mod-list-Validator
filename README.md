@@ -88,6 +88,12 @@ tests/                   Parser, rule, solver, planner, report, algorithm tests
 - Never silently edit the user's source mod list. Produce a proposed profile and explain every change.
 - Keep proprietary game files and authentication material out of public artifacts and logs.
 
+
+
+## Parallel validation harness
+
+Seven isolated, interaction-focused synthetic profiles can be validated concurrently with GitHub Actions. The matrix exercises dependency chains, alternative providers, load-order cycles, incompatibility warnings, ambiguous diagnostics, and bounded retry policy. It is a validator/retry-policy test harness only: it does not download Workshop content or launch the game. See [parallel validation](docs/parallel-validation.md).
+
 ## Next milestones
 
 1. Add static content/assembly overlap inventory and improve unusual About.xml dependency edge cases.

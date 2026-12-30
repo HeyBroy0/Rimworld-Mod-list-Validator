@@ -1,0 +1,64 @@
+name: Parallel profile validation fixtures
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fixtures/validation-packs.json"
+      - "scripts/**"
+      - "tests/test_validation_orchestration.py"
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/parallel-validation.yml"
+  pull_request:
+    paths:
+      - "fixtures/validation-packs.json"
+      - "scripts/**"
+      - "tests/test_validation_orchestration.py"
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/parallel-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pack:
+    name: Validate ${{ matrix.pack }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        pack:
+          - framework-chain
+          - ui-overlays
+          - storage-logistics
+          - ecology-world
+          - research-production
+          - narrative-events
+          - integrated-systems
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validator
+        run: python -m pip install --no-deps -e .
+      - name: Run isolated pack validation
+        run: >-
+          python scripts/run_validation_pack.py
+          --pack-id "${{ matrix.pack }}"
+          --output-dir "reports/${{ matrix.pack }}"
+      - name: Upload pack report and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.pack }}
+          path: reports/${{ matrix.pack }}/
+          if-no-files-found: warn
+          retention-days: 14
