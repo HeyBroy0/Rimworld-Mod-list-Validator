@@ -533,7 +533,7 @@ def analyze_profile(
                 continue
             for required_workshop_id in required:
                 required_entry = steam_db.get(str(required_workshop_id), {})
-                dep_pid = str(required_entry.get("packageId", required_entry.get("dependency_packageid", ""))).casefold() if isinstance(required_entry, dict) else ""
+                dep_pid = str(required_entry.get("packageId", "")).casefold() if isinstance(required_entry, dict) else ""
                 if not dep_pid:
                     findings.append(Finding(
                         "warning", "steam-required-item-unresolved", [pid, str(required_workshop_id)],

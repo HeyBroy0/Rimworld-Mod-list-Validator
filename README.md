@@ -2,13 +2,7 @@
 
 A CI-driven validator and optimizer for RimWorld mod profiles. The goal is to determine whether a selected mod profile can load and survive repeatable gameplay checks, identify problematic mod interactions, and build the largest useful working set from a pool of candidate mods.
 
-> **Project status:** static profile analysis and anonymous Steam Workshop ingestion are implemented: package-ID mapping, SteamCMD downloads, About.xml verification, content hashes, RimSort Community/User rules, dependency checks, four-tier sorting, and cycle-aware rule resolution. Live RimWorld execution and runtime compatibility testing remain later milestones.
-
-## Steam Workshop ingestion
-
-A CI workflow can now ingest a profile without a user-provided Mods folder. It downloads the current RimSort-compatible SteamDB, resolves package IDs to Workshop Published File IDs, uses anonymous SteamCMD to download public items, verifies each downloaded About.xml and optional PublishedFileId.txt, records SHA-256 content hashes, and runs static analysis. See [docs/workshop-ingestion.md](docs/workshop-ingestion.md) and the **Steam Workshop profile ingestion** workflow under GitHub Actions.
-
-The workflow requires a ModsConfig.xml committed to the repository. It does not require a Steam account or user-supplied mod directory. Private or otherwise unavailable Workshop items are reported and cause the ingestion job to fail rather than silently produce a partial profile.
+> **Project status:** static profile analysis is implemented: About.xml import, RimSort Community/User rules, optional Steam Required-item data, dependency checks, four-tier sorting, and cycle-aware rule resolution. Live RimWorld execution and runtime compatibility testing remain later milestones.
 
 ## Implemented now
 
