@@ -14,7 +14,7 @@ def render(pack: dict) -> str:
         "brrainz.harmony",
         "RimWorks.RimLogging",
         "rimworks.pickle",
-        "com.heybroyo.rimworldvalidator",
+        "com.heybroy0.rimworldvalidator",
         *[mod["packageId"] for mod in pack["mods"]],
     ]
     lines = [
