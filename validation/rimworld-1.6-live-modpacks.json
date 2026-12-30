@@ -11,12 +11,13 @@
     "brrainz.harmony",
     "RimWorks.RimLogging",
     "rimworks.pickle",
-    "com.heybroyo.rimworldvalidator"
+    "com.heybroy0.rimworldvalidator"
   ],
   "notes": [
     "Published file IDs are pinned, but Steam Workshop content can change in place.",
     "The workflow records hashes of the exact Workshop files staged for each run.",
-    "Harmony, RimLogging, Pickle, and the validator harness are supplied by the CI staging process."
+    "Harmony, RimLogging, Pickle, and the validator harness are supplied by the CI staging process.",
+    "The shared RimLogging Workshop item is included in provenance hashing even though the upstream staging action adds it automatically."
   ],
   "packs": [
     {
@@ -267,6 +268,14 @@
           ]
         }
       ]
+    }
+  ],
+  "sharedWorkshopMods": [
+    {
+      "name": "RimLogging",
+      "packageId": "RimWorks.RimLogging",
+      "publishedFileId": "3733484696",
+      "suppliedBy": "RimWorks/mod-ci v5 staging action"
     }
   ]
 }
