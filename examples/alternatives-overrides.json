@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "gameVersion": "1.6.4850",
+  "baseMods": ["ludeon.rimworld"],
+  "requiredMods": ["example.framework"],
+  "candidateMods": [
+    {"packageId": "example.framework", "priority": 100},
+    {"packageId": "example.gameplay.overhaul", "priority": 40, "requires": ["example.framework"]},
+    {"packageId": "example.ui.compatpatch", "priority": 30, "requires": ["example.gameplay.overhaul"]},
+    {"packageId": "example.visuals.legacy", "priority": 10},
+    {"packageId": "example.visuals.modern", "priority": 20},
+    {"packageId": "example.ai.alpha", "priority": 15},
+    {"packageId": "example.ai.beta", "priority": 5}
+  ],
+  "rules": {
+    "hardIncompatible": [
+      {
+        "mods": ["example.ai.alpha", "example.ai.beta"],
+        "source": "curated-test-fixture",
+        "reason": "Synthetic example of an explicit hard exclusion rule."
+      }
+    ],
+    "alternativeGroups": [
+      {
+        "id": "visual-style-choice",
+        "mods": ["example.visuals.legacy", "example.visuals.modern"],
+        "source": "user-preference",
+        "reason": "Both provide the same visual role; select the preferred implementation."
+      }
+    ],
+    "overrides": [
+      {
+        "overrider": "example.ui.compatpatch",
+        "overridden": "example.gameplay.overhaul",
+        "source": "curated-test-fixture",
+        "reason": "The patch intentionally replaces part of the overhaul's UI behavior."
+      }
+    ],
+    "overlaps": [
+      {
+        "mods": ["example.gameplay.overhaul", "example.ui.compatpatch"],
+        "source": "curated-test-fixture",
+        "reason": "Both touch UI-related definitions; overlap is expected and intentional."
+      }
+    ]
+  },
+  "loadOrder": [
+    "ludeon.rimworld",
+    "example.framework",
+    "example.gameplay.overhaul",
+    "example.ui.compatpatch",
+    "example.visuals.legacy",
+    "example.visuals.modern",
+    "example.ai.alpha",
+    "example.ai.beta"
+  ]
+}

@@ -262,3 +262,8 @@ Use the bridge for state discovery, adaptive diagnosis, and optional profiling. 
 ## Candidate selection and test planning
 
 The candidate-pool optimizer, compatibility evidence model, constrained pairwise/higher-order test generation, and AI-generated RunPlan are specified separately in [selection and orchestration](selection-and-orchestration.md). The key separation is that an optimizer selects against known constraints, while the game test harness supplies new evidence. Do not promote inferred overlaps or unminimized failures into hard incompatibility constraints.
+
+
+## First executable milestone
+
+The current static implementation is a Python 3.11+ CLI that imports ModsConfig.xml without modifying it and resolves a curated candidate manifest. Its relationship model keeps four concepts separate: hardIncompatible (explicit selection exclusion), alternativeGroups (choose one preferred implementation, without claiming a crash), overrides (retain both and order the overrider after the overridden mod), and overlaps (informational only). See [implementation details](implementation.md).

@@ -331,3 +331,15 @@ Keep scenarios in checked-in Gherkin features. Use the bridge for external inspe
 10. Add RimBridgeServer/GABS control and DPA benchmarking as optional integrations.
 
 The first deliverable should be an explainable optimizer over metadata rules, not a self-modifying AI. Once its selection decisions can be tested thoroughly, runtime evidence can safely refine its constraints.
+
+
+## Implemented relationship semantics
+
+The first resolver exposes four distinct rule types:
+
+- **Hard incompatibility:** an explicit policy constraint; both members are not selected together. A source and rationale are mandatory.
+- **Alternative group:** at most one option is selected by preference/priority. This does not state that alternatives crash together.
+- **Override:** both mods remain selected; the overridden mod is ordered before the mod that replaces or patches it.
+- **Overlap:** both mods remain selected and a diagnostic finding is emitted. No incompatibility or ordering edge is inferred.
+
+This deliberately prevents shared Defs, assemblies, XML patch targets, or similar functionality from being promoted automatically into a hard exclusion. The executable behavior and JSON manifest are specified in [implementation details](implementation.md). The current priority-ordered greedy selection is deterministic, but is not a proof of maximum cardinality or maximum weight; the exact solver remains a later milestone.

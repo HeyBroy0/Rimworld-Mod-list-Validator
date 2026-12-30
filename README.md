@@ -2,7 +2,19 @@
 
 A CI-driven validator and optimizer for RimWorld mod profiles. The goal is to determine whether a selected mod profile can load and survive repeatable gameplay checks, identify problematic mod interactions, and build the largest useful working set from a pool of candidate mods.
 
-> **Project status:** design scaffold. No validator executable or live-game workflow has been implemented yet.
+> **Project status:** first executable milestone implemented: a dependency-aware static candidate resolver, ModsConfig.xml importer, and unit tests. Live RimWorld execution, log analysis, and AI-directed experiment planning remain later milestones.
+
+## Implemented now
+
+A Python 3.11+ CLI imports ModsConfig.xml without modifying it and resolves a curated JSON candidate manifest. It runs without RimWorld binaries or Steam credentials.
+
+```bash
+python -m pip install -e .
+rimworld-mod-validator import-profile ModsConfig.xml --output profile.snapshot.json
+rimworld-mod-validator resolve examples/alternatives-overrides.json
+```
+
+The relationship model distinguishes hard exclusions, one-of alternative groups, directional overrides, and informational overlaps. Alternatives are not treated as crashes; overrides keep both mods and impose load order. See [implementation details](docs/implementation.md).
 
 ## Design direction
 
@@ -62,9 +74,14 @@ tests/                   Parser, rule, solver, planner, report, algorithm tests
 - Never silently edit the user's source mod list. Produce a proposed profile and explain every change.
 - Keep proprietary game files and authentication material out of public artifacts and logs.
 
-## First milestone
+## Next milestones
 
-Implement the static candidate manifest/metadata validator and unit tests. Add dependency closure, explicit incompatibility rules, and an explainable greedy builder. Then evaluate OR-Tools CP-SAT on the same synthetic test graphs. In parallel, prepare a minimal Quickstarts smoke test and Pickle baseline suite. Only after those results are stable should runtime-learned constraints, large combination matrices, and automatic plan generation be enabled.
+1. Add About.xml dependency/metadata import and version-aware dependency semantics.
+2. Integrate community rules as sourced advisory facts rather than automatic crash claims.
+3. Evaluate a maximum-weight solver against the greedy baseline.
+4. Add static content/assembly overlap inventory and richer load-order rules.
+5. Add normalized runtime evidence and Quickstarts/Pickle live-game validation.
+6. Add evidence-driven human-approved experiment planning and bounded parallel matrix execution. Only after those results are stable should runtime-learned constraints, large combination matrices, and automatic plan generation be enabled.
 
 See:
 - [Architecture](docs/architecture.md)

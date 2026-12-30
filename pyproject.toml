@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rimworld-mod-list-validator"
+version = "0.1.0"
+description = "Deterministic candidate selection and static validation for RimWorld mod profiles"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "RimWorld Mod List Validator contributors" }]
+dependencies = []
+
+[project.scripts]
+rimworld-mod-validator = "rimworld_validator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
