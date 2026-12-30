@@ -44,7 +44,7 @@ jobs:
       packages: write
     with:
       branches: "1.6=public"
-      image: ghcr.io/${{ github.repository_owner }}/rimworld-validator-game
+      image: ghcr.io/heybroy0/rimworld-validator-game
       artifact-prefix: rw-validator-image-${{ github.run_id }}
     secrets: inherit
 
@@ -80,7 +80,7 @@ jobs:
         with:
           game-image: ${{ fromJSON(needs.game-image.outputs['image-refs'])['1.6'] }}
           mod-name: RimWorld Validator Harness
-          mod-package-id: com.heybroyo.rimworldvalidator
+          mod-package-id: com.heybroy0.rimworldvalidator
           mod-dirs: harness:RimWorld Validator Harness
           backend: harmony
           game-version: "1.6"
