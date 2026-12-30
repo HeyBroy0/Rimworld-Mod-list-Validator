@@ -31,11 +31,83 @@ def build_parser() -> argparse.ArgumentParser:
     import_profile.add_argument("input", type=Path, help="path to ModsConfig.xml")
     import_profile.add_argument("--output", type=Path, help="write the imported snapshot as JSON")
 
+    analyze = subparsers.add_parser(
+        "analyze-profile", help="analyze About.xml, RimSort rules, dependencies, and load order"
+    )
+    analyze.add_argument("input", type=Path, help="path to ModsConfig.xml")
+    analyze.add_argument("--mods-dir", action="append", default=[], help="installed mod root; may be repeated")
+    analyze.add_argument("--community-rules", type=Path, help="RimSort communityRules.json")
+    analyze.add_argument("--no-community-rules", action="store_true", help="disable bundled community rules")
+    analyze.add_argument("--user-rules", type=Path, help="RimSort userRules.json, extended with manualOrder/ignoreRules")
+    analyze.add_argument("--steam-db", type=Path, help="RimSort Steam Workshop database JSON")
+    analyze.add_argument("--algorithm", choices=("topological", "rimpy"), default="topological")
+    analyze.add_argument("--no-infer-dependency-order", action="store_true")
+    analyze.add_argument("--strict-cycles", action="store_true", help="return exit code 3 if any ordering edge was rejected")
+    analyze.add_argument("--output", type=Path, help="write the full JSON report to this path")
+    analyze.add_argument("--format", choices=("text", "json"), default="text")
+
+    refresh = subparsers.add_parser(
+        "update-community-rules", help="refresh the bundled RimSort CC0 Community Rules snapshot"
+    )
+    refresh.add_argument("--output", type=Path, help="optional destination; defaults to databases/communityRules.json")
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "update-community-rules":
+        from .static_analyzer import update_community_rules
+        try:
+            result = update_community_rules(args.output)
+        except (ValueError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"Updated {result['path']}: {result['entries']} rules, timestamp {result['timestamp']}, {result['bytes']} bytes.")
+        return 0
+
+    if args.command == "analyze-profile":
+        from .static_analyzer import analyze_profile
+        try:
+            report = analyze_profile(
+                args.input,
+                args.mods_dir,
+                community_rules_path=args.community_rules,
+                user_rules_path=args.user_rules,
+                steam_db_path=args.steam_db,
+                algorithm=args.algorithm,
+                infer_dependency_order=not args.no_infer_dependency_order,
+                use_bundled_community_rules=not args.no_community_rules,
+            )
+        except (ValueError, OSError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        report_json = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+        if args.output:
+            try:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(report_json, encoding="utf-8")
+            except OSError as exc:
+                print(f"error: cannot write report '{args.output}': {exc}", file=sys.stderr)
+                return 2
+        if args.format == "json":
+            print(report_json, end="")
+        else:
+            summary = report["summary"]
+            print(f"RimWorld {report['gameVersion']} — static profile analysis ({report['algorithm']})")
+            print(f"Mods: {report['originalModCount']} original, {report['sortedModCount']} sorted, {report['metadataCount']} metadata records")
+            print(f"Findings: {summary['errors']} errors, {summary['warnings']} warnings, {summary['rejectedOrderEdges']} rejected ordering edges")
+            print("Sorted order:")
+            for index, package_id in enumerate(report["sortedMods"], 1):
+                print(f"  {index:>3}. {package_id} [tier {report['tierByMod'].get(package_id, 2)}]")
+            for finding in report["findings"]:
+                print(f"  ! {finding['severity']} {finding['category']} {', '.join(finding['mods'])}: {finding['message']}")
+            if args.output:
+                print(f"JSON report: {args.output}")
+        if args.strict_cycles and report["rejectedOrderingRules"]:
+            return 3
+        return 0
+
     if args.command == "import-profile":
         try:
             snapshot = import_mods_config(args.input)

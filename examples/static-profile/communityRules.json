@@ -1,0 +1,13 @@
+{
+  "timestamp": 1789239946,
+  "rules": {
+    "mrk.architectmenuoptimizer": {
+      "loadAfter": {
+        "example.progression.sample": {
+          "name": ["Example Progression Mod (fixture)"],
+          "comment": "Synthetic demonstration rule: creates a deliberate cycle with the example mod's About.xml loadAfter."
+        }
+      }
+    }
+  }
+}

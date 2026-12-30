@@ -17,3 +17,6 @@ rimworld-mod-validator = "rimworld_validator.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+rimworld_validator = ["data/*.json"]

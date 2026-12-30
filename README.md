@@ -2,19 +2,33 @@
 
 A CI-driven validator and optimizer for RimWorld mod profiles. The goal is to determine whether a selected mod profile can load and survive repeatable gameplay checks, identify problematic mod interactions, and build the largest useful working set from a pool of candidate mods.
 
-> **Project status:** first executable milestone implemented: a dependency-aware static candidate resolver, ModsConfig.xml importer, and unit tests. Live RimWorld execution, log analysis, and AI-directed experiment planning remain later milestones.
+> **Project status:** static profile analysis is implemented: About.xml import, RimSort Community/User rules, optional Steam Required-item data, dependency checks, four-tier sorting, and cycle-aware rule resolution. Live RimWorld execution and runtime compatibility testing remain later milestones.
 
 ## Implemented now
 
-A Python 3.11+ CLI imports ModsConfig.xml without modifying it and resolves a curated JSON candidate manifest. It runs without RimWorld binaries or Steam credentials.
+A Python 3.11+ CLI can import ModsConfig.xml, scan installed mod folders for About.xml, apply the RimSort Community Rules snapshot and optional user/Steam databases, and create a cycle-aware proposed order. It runs without launching RimWorld or requiring Steam credentials.
 
 ```bash
 python -m pip install -e .
-rimworld-mod-validator import-profile ModsConfig.xml --output profile.snapshot.json
-rimworld-mod-validator resolve examples/alternatives-overrides.json
+rimworld-mod-validator analyze-profile ModsConfig.xml \
+  --mods-dir "/path/to/RimWorld/Mods" \
+  --mods-dir "/path/to/steamapps/workshop/content/294100" \
+  --algorithm topological --output report.json --format json
+
+# Run the checked-in synthetic cycle example:
+rimworld-mod-validator analyze-profile examples/static-profile/ModsConfig.xml \
+  --mods-dir examples/static-profile/mods \
+  --community-rules examples/static-profile/communityRules.json \
+  --algorithm rimpy --format json --output report.json
+
+# Alternative alphabetical-priority ordering:
+rimworld-mod-validator analyze-profile ModsConfig.xml --mods-dir "/path/to/mods" --algorithm rimpy
+
+# Refresh the bundled CC0 community rules snapshot:
+rimworld-mod-validator update-community-rules
 ```
 
-The relationship model distinguishes hard exclusions, one-of alternative groups, directional overrides, and informational overlaps. Alternatives are not treated as crashes; overrides keep both mods and impose load order. See [implementation details](docs/implementation.md).
+The candidate resolver still distinguishes hard exclusions, alternatives, overrides, and informational overlaps. The new static analyzer separately diagnoses dependencies, ordering and declared incompatibilities. A cycle is handled by rejecting the lowest-precedence conflicting edge with a cycle path in the report; the analyzer does not silently remove mods. See [implementation details](docs/implementation.md) and [RimSort/RimPy parity](docs/rimsort-parity.md).
 
 ## Design direction
 
@@ -76,12 +90,10 @@ tests/                   Parser, rule, solver, planner, report, algorithm tests
 
 ## Next milestones
 
-1. Add About.xml dependency/metadata import and version-aware dependency semantics.
-2. Integrate community rules as sourced advisory facts rather than automatic crash claims.
-3. Evaluate a maximum-weight solver against the greedy baseline.
-4. Add static content/assembly overlap inventory and richer load-order rules.
-5. Add normalized runtime evidence and Quickstarts/Pickle live-game validation.
-6. Add evidence-driven human-approved experiment planning and bounded parallel matrix execution. Only after those results are stable should runtime-learned constraints, large combination matrices, and automatic plan generation be enabled.
+1. Add static content/assembly overlap inventory and improve unusual About.xml dependency edge cases.
+2. Evaluate a maximum-weight solver against the greedy candidate-selection baseline.
+3. Add normalized runtime evidence and Quickstarts/Pickle live-game validation.
+4. Add evidence-driven human-approved experiment planning and bounded parallel matrix execution.
 
 See:
 - [Architecture](docs/architecture.md)
@@ -89,3 +101,6 @@ See:
 - [Research notes](docs/research.md)
 - [Validation scenario plan](docs/validation-plan.md)
 - [Selection and orchestration](docs/selection-and-orchestration.md)
+
+
+See also: [RimSort/RimPy parity and cycle handling](docs/rimsort-parity.md) and [bundled database provenance](databases/README.md).

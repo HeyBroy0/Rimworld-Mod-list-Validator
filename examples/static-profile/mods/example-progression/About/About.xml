@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Example Progression Mod (fixture)</name>
+  <packageId>example.progression.sample</packageId>
+  <supportedVersions><li>1.6</li></supportedVersions>
+  <loadAfter><li>mrk.architectmenuoptimizer</li></loadAfter>
+  <modDependencies>
+    <li><packageId>example.framework</packageId></li>
+  </modDependencies>
+</ModMetaData>

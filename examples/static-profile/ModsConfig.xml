@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModsConfigData>
+  <version>1.6.4850 rev645</version>
+  <activeMods>
+    <li>ludeon.rimworld</li>
+    <li>example.framework</li>
+    <li>example.progression.sample</li>
+    <li>mrk.architectmenuoptimizer</li>
+  </activeMods>
+  <knownExpansions />
+</ModsConfigData>
